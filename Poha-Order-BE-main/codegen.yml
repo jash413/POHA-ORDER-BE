@@ -1,0 +1,14 @@
+override: true
+schema: codegen/schema.graphql
+documents: codegen/operations.graphql
+generates:
+  ./codegen/typesFromGraphQL.tsx:
+    plugins:
+      - typescript
+      - typescript-resolvers
+      - typescript-operations
+      - typescript-react-apollo
+    config:
+      withHooks: true
+      withHOC: false
+      withComponent: false

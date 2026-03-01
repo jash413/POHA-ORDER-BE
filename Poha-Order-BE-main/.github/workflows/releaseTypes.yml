@@ -1,0 +1,52 @@
+name: Build and Push Types.tsx to Another Repo
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v2
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20.12.2'
+          cache: 'npm'
+
+      - name: Run build
+        run: npm run build
+
+      - name: Checkout the target repository
+        uses: actions/checkout@v3
+        with:
+          repository: sagarj-dev/security-agency-FE # Replace with your actual username and target repository
+          path: target-repo
+          token: ${{ secrets.TOKENS }} # Use the GITHUB_TOKEN for authentication
+
+      - name: Copy build output to target repository
+        run: cp codegen/typesFromGraphQL.tsx target-repo/src/types/typesFromGraphQL.tsx # Adjust the path and file name as needed
+
+      - name: Commit and push build output
+        run: |
+          cd target-repo
+          if [[ -n "$(git status --porcelain)" ]]; then
+            git config --global user.name 'GitHub Types Sync Bot'
+            git config --global user.email 'github-bot@noreply.github.com'
+            
+            git add src/types/typesFromGraphQL.tsx
+            git commit -m "chore: update GraphQL types from BE"
+            
+            # Retry push up to 3 times in case of conflicts
+            for i in {1..3}; do
+              if git push https://x-access-token:${{ secrets.TOKENS }}@github.com/sagarj-dev/security-agency-FE.git; then
+                break
+              fi
+              git pull --rebase
+            done
+          else
+            echo "No changes to types file, skipping commit"
+          fi

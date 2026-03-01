@@ -1,0 +1,10 @@
+node_modules
+logs
+codegen
+dist
+.idea
+.env
+.idea
+settings.json
+PiOrders/*
+.vscode

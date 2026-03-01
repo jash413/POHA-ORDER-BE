@@ -1,0 +1,44 @@
+name: Prod Deploy
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  build:
+    runs-on: prod_runner
+
+    strategy:
+      matrix:
+        node-version: [20.12.2]
+    env:
+      HUSKY: 0 # Prevents Git hooks from being initialized
+    steps:
+      - uses: actions/checkout@v3
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+      - name: Use Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v3
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: 'npm'
+      - run: export HUSKY=0
+      - run: export HUSKY_SKIP_INSTALL=1
+      - run: npm install -g yarn pm2
+      - run: pm2 stop all
+      - run: yarn build:server
+      - run: |
+          touch .env
+          echo "${{secrets.PROD_ENV}}" > .env
+      # - name: Set environment variables for pm2
+      #   run: echo "HOME=/root" >> $GITHUB_ENV
+      - name: list
+        run: printenv HOME
+      - name: list pm2
+        run: |
+          pm2 list
+          pm2 flush
+      - name: start pm2
+        run: pm2 restart all
